@@ -1,26 +1,22 @@
-'use client';
-
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { AuthProvider, useAuth } from '@/context/AuthContext';
-import styles from '../auth.module.css';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
+import styles from '../styles/Auth.module.css';
 import { MessageSquare, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-function LoginForm() {
+export default function LoginPage() {
   const { login, user, loading } = useAuth();
-  const router = useRouter();
+  const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!loading && user) router.replace('/dashboard');
-  }, [user, loading, router]);
+    if (!loading && user) navigate('/dashboard', { replace: true });
+  }, [user, loading, navigate]);
 
-  // Block render until auth state resolves (prevents twitching)
   if (loading || user) {
     return (
       <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0e0e0e' }}>
@@ -35,7 +31,7 @@ function LoginForm() {
     try {
       await login(username.trim(), password);
       toast.success('Welcome back! 👋');
-      router.push('/dashboard');
+      navigate('/dashboard');
     } catch (err: unknown) {
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Login failed';
       toast.error(message);
@@ -108,13 +104,9 @@ function LoginForm() {
 
         <p className={styles.footer}>
           Don&apos;t have an account?{' '}
-          <Link href="/auth/register">Create one</Link>
+          <Link to="/auth/register">Create one</Link>
         </p>
       </div>
     </div>
   );
-}
-
-export default function LoginPage() {
-  return <AuthProvider><LoginForm /></AuthProvider>;
 }

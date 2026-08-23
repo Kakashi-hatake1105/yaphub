@@ -335,8 +335,3 @@ input, textarea {
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
-
-/* ─── Toast override ──────────────────────────────────────────────────────────── */
-.toast-container {
-  font-family: 'Inter', sans-serif !important;
-}

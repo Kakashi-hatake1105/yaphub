@@ -1,10 +1,8 @@
-'use client';
-
 import { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
 import { useSocket } from './useSocket';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 
 export interface Message {
   _id: string;
@@ -146,3 +144,4 @@ export function useChat({ roomCode, token, currentUserId }: UseChatOptions) {
     stopTyping,
   };
 }
+

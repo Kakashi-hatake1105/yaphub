@@ -1,19 +1,17 @@
-'use client';
-
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { AuthProvider, useAuth } from '@/context/AuthContext';
-import styles from './dashboard.module.css';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
+import styles from '../styles/Dashboard.module.css';
 import Avatar from '@/components/Avatar/Avatar';
 import { Plus, Hash, LogOut, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 
-function DashboardContent() {
+export default function DashboardPage() {
   const { user, loading, logout } = useAuth();
-  const router = useRouter();
+  const navigate = useNavigate();
   const [roomName, setRoomName] = useState('');
   const [joinCode, setJoinCode] = useState('');
   const [creatingRoom, setCreatingRoom] = useState(false);
@@ -21,10 +19,9 @@ function DashboardContent() {
   const [activeTab, setActiveTab] = useState<'create' | 'join'>('create');
 
   useEffect(() => {
-    if (!loading && !user) router.replace('/auth/login');
-  }, [user, loading, router]);
+    if (!loading && !user) navigate('/auth/login', { replace: true });
+  }, [user, loading, navigate]);
 
-  // Show spinner while auth resolves or redirecting
   if (loading || !user) {
     return (
       <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0e0e0e' }}>
@@ -40,7 +37,7 @@ function DashboardContent() {
     try {
       const { data } = await axios.post(`${API_URL}/api/rooms`, { name: roomName.trim() });
       toast.success(`Room "${data.name}" created!`);
-      router.push(`/room/${data.code}`);
+      navigate(`/room/${data.code}`);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to create room';
       toast.error(msg);
@@ -57,7 +54,7 @@ function DashboardContent() {
     try {
       const { data } = await axios.post(`${API_URL}/api/rooms/${code}/join`);
       toast.success(`Joined "${data.name}"!`);
-      router.push(`/room/${code}`);
+      navigate(`/room/${code}`);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Room not found';
       toast.error(msg);
@@ -69,14 +66,14 @@ function DashboardContent() {
   const handleLogout = () => {
     logout();
     toast.success('Signed out');
-    router.push('/');
+    navigate('/');
   };
 
   return (
     <div className={styles.page}>
       <div className={styles.bgDecor} aria-hidden />
 
-      {/* Sidebar-like top bar */}
+      {/* Header */}
       <header className={styles.header}>
         <div className={styles.logo}>
           <MessageSquare size={20} color="var(--accent)" />
@@ -202,8 +199,4 @@ function DashboardContent() {
       </main>
     </div>
   );
-}
-
-export default function DashboardPage() {
-  return <AuthProvider><DashboardContent /></AuthProvider>;
 }

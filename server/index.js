@@ -15,6 +15,8 @@ connectDB();
 const app = express();
 const server = http.createServer(app);
 
+const JWT_SECRET = process.env.JWT_SECRET || 'yaphub_default_jwt_secret_dev_key';
+
 const io = new Server(server, {
   cors: {
     origin: process.env.CLIENT_URL || 'http://localhost:3000',
@@ -37,7 +39,7 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok', message: 'YapHub s
 
 // ─── Socket.IO ───────────────────────────────────────────────────────────────
 
-// Track online users per room: Map<roomCode, Map<socketId, { userId, username, avatarColor }>>
+// Track online users per room: Map<roomCode, Map<socketId, { userId, username, avatarColor, avatar }>>
 const roomUsers = new Map();
 
 // Middleware: authenticate socket via JWT
@@ -45,7 +47,7 @@ io.use(async (socket, next) => {
   const token = socket.handshake.auth?.token;
   if (!token) return next(new Error('Authentication required'));
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET);
     const user = await User.findById(decoded.id).select('-password');
     if (!user) return next(new Error('User not found'));
     socket.user = user;
@@ -61,17 +63,19 @@ io.on('connection', (socket) => {
   // ── Join Room ──────────────────────────────────────────────────────────────
   socket.on('join-room', async ({ roomCode }) => {
     try {
-      const room = await Room.findOne({ code: roomCode.toUpperCase() });
+      if (!roomCode || typeof roomCode !== 'string') return;
+      const codeKey = roomCode.toUpperCase();
+      const room = await Room.findOne({ code: codeKey });
       if (!room) {
         socket.emit('error', { message: 'Room not found' });
         return;
       }
 
-      socket.join(roomCode);
+      socket.join(codeKey);
 
       // Track user in room
-      if (!roomUsers.has(roomCode)) roomUsers.set(roomCode, new Map());
-      roomUsers.get(roomCode).set(socket.id, {
+      if (!roomUsers.has(codeKey)) roomUsers.set(codeKey, new Map());
+      roomUsers.get(codeKey).set(socket.id, {
         userId: socket.user._id.toString(),
         username: socket.user.username,
         avatarColor: socket.user.avatarColor,
@@ -79,16 +83,16 @@ io.on('connection', (socket) => {
       });
 
       // Broadcast updated member list
-      const members = Array.from(roomUsers.get(roomCode).values());
-      io.to(roomCode).emit('room-members', members);
+      const members = Array.from(roomUsers.get(codeKey).values());
+      io.to(codeKey).emit('room-members', members);
 
       // Notify others
-      socket.to(roomCode).emit('user-joined', {
+      socket.to(codeKey).emit('user-joined', {
         username: socket.user.username,
         message: `${socket.user.username} joined the room`,
       });
 
-      console.log(`👤 ${socket.user.username} joined room ${roomCode}`);
+      console.log(`👤 ${socket.user.username} joined room ${codeKey}`);
     } catch (err) {
       console.error('join-room error:', err);
     }
@@ -97,7 +101,9 @@ io.on('connection', (socket) => {
   // ── Send Message ───────────────────────────────────────────────────────────
   socket.on('send-message', async ({ roomCode, content, attachment }) => {
     try {
-      const room = await Room.findOne({ code: roomCode.toUpperCase() });
+      if (!roomCode || typeof roomCode !== 'string') return;
+      const codeKey = roomCode.toUpperCase();
+      const room = await Room.findOne({ code: codeKey });
       if (!room) return;
 
       const message = await Message.create({
@@ -109,7 +115,7 @@ io.on('connection', (socket) => {
 
       await message.populate('sender', 'username avatarColor avatar');
 
-      io.to(roomCode).emit('receive-message', message);
+      io.to(codeKey).emit('receive-message', message);
     } catch (err) {
       console.error('send-message error:', err);
     }
@@ -117,16 +123,19 @@ io.on('connection', (socket) => {
 
   // ── Typing Indicators ──────────────────────────────────────────────────────
   socket.on('typing', ({ roomCode }) => {
-    socket.to(roomCode).emit('typing', { username: socket.user.username });
+    if (!roomCode || typeof roomCode !== 'string') return;
+    socket.to(roomCode.toUpperCase()).emit('typing', { username: socket.user.username });
   });
 
   socket.on('stop-typing', ({ roomCode }) => {
-    socket.to(roomCode).emit('stop-typing', { username: socket.user.username });
+    if (!roomCode || typeof roomCode !== 'string') return;
+    socket.to(roomCode.toUpperCase()).emit('stop-typing', { username: socket.user.username });
   });
 
   // ── Leave Room ─────────────────────────────────────────────────────────────
   socket.on('leave-room', ({ roomCode }) => {
-    handleLeaveRoom(socket, roomCode);
+    if (!roomCode || typeof roomCode !== 'string') return;
+    handleLeaveRoom(socket, roomCode.toUpperCase());
   });
 
   // ── Disconnect ─────────────────────────────────────────────────────────────
@@ -142,12 +151,14 @@ io.on('connection', (socket) => {
 });
 
 function handleLeaveRoom(socket, roomCode) {
-  socket.leave(roomCode);
-  if (roomUsers.has(roomCode)) {
-    roomUsers.get(roomCode).delete(socket.id);
-    const members = Array.from(roomUsers.get(roomCode).values());
-    io.to(roomCode).emit('room-members', members);
-    socket.to(roomCode).emit('user-left', {
+  const codeKey = typeof roomCode === 'string' ? roomCode.toUpperCase() : '';
+  if (!codeKey) return;
+  socket.leave(codeKey);
+  if (roomUsers.has(codeKey)) {
+    roomUsers.get(codeKey).delete(socket.id);
+    const members = Array.from(roomUsers.get(codeKey).values());
+    io.to(codeKey).emit('room-members', members);
+    socket.to(codeKey).emit('user-left', {
       username: socket.user.username,
       message: `${socket.user.username} left the room`,
     });
@@ -159,3 +170,4 @@ const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
   console.log(`\n🚀 YapHub server running on http://localhost:${PORT}\n`);
 });
+

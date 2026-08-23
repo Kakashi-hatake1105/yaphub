@@ -1,16 +1,13 @@
-'use client';
-
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { AuthProvider, useAuth } from '@/context/AuthContext';
-import styles from '../auth.module.css';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
+import styles from '../styles/Auth.module.css';
 import { MessageSquare, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-function RegisterForm() {
+export default function RegisterPage() {
   const { register, user, loading } = useAuth();
-  const router = useRouter();
+  const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -18,10 +15,9 @@ function RegisterForm() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!loading && user) router.replace('/dashboard');
-  }, [user, loading, router]);
+    if (!loading && user) navigate('/dashboard', { replace: true });
+  }, [user, loading, navigate]);
 
-  // Show nothing while checking auth (prevents flash)
   if (loading || user) {
     return (
       <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0e0e0e' }}>
@@ -44,7 +40,7 @@ function RegisterForm() {
     try {
       await register(username.trim(), password);
       toast.success('Account created! Welcome to YapHub 🎉');
-      router.push('/dashboard');
+      navigate('/dashboard');
     } catch (err: unknown) {
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Registration failed';
       toast.error(message);
@@ -134,13 +130,9 @@ function RegisterForm() {
 
         <p className={styles.footer}>
           Already have an account?{' '}
-          <Link href="/auth/login">Sign in</Link>
+          <Link to="/auth/login">Sign in</Link>
         </p>
       </div>
     </div>
   );
-}
-
-export default function RegisterPage() {
-  return <AuthProvider><RegisterForm /></AuthProvider>;
 }

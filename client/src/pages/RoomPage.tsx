@@ -1,14 +1,12 @@
-'use client';
-
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 import { useChat } from '@/hooks/useChat';
 import MessageBubble from '@/components/MessageBubble/MessageBubble';
 import TypingIndicator from '@/components/TypingIndicator/TypingIndicator';
 import MemberList from '@/components/MemberList/MemberList';
 import Avatar from '@/components/Avatar/Avatar';
-import styles from './room.module.css';
+import styles from '../styles/Room.module.css';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react';
@@ -16,17 +14,17 @@ import {
   Send, Paperclip, Smile, LogOut, Copy, Users, X, ChevronRight
 } from 'lucide-react';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 
 interface RoomInfo {
   name: string;
   code: string;
 }
 
-function ChatRoom() {
+export default function RoomPage() {
   const { code } = useParams<{ code: string }>();
   const { user, loading: authLoading } = useAuth();
-  const router = useRouter();
+  const navigate = useNavigate();
 
   const [roomInfo, setRoomInfo] = useState<RoomInfo | null>(null);
   const [inputText, setInputText] = useState('');
@@ -52,16 +50,14 @@ function ChatRoom() {
       .then(({ data }) => setRoomInfo(data))
       .catch(() => {
         toast.error('Room not found');
-        router.push('/dashboard');
+        navigate('/dashboard');
       });
-  }, [code, user, router]);
+  }, [code, user, navigate]);
 
   // Redirect if not logged in
   useEffect(() => {
-    if (!authLoading && !user) router.replace('/auth/login');
-  }, [user, authLoading, router]);
-
-
+    if (!authLoading && !user) navigate('/auth/login', { replace: true });
+  }, [user, authLoading, navigate]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -127,10 +123,9 @@ function ChatRoom() {
   };
 
   const leaveRoom = () => {
-    router.push('/dashboard');
+    navigate('/dashboard');
   };
 
-  // Block render while auth resolves or redirecting (prevents twitching)
   if (authLoading || !user) {
     return (
       <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0e0e0e' }}>
@@ -329,14 +324,10 @@ function ChatRoom() {
           <span className={styles.userFooterName}>{user.username}</span>
           <span className={styles.userFooterStatus}>Online</span>
         </div>
-        <button className="btn btn-icon" onClick={() => router.push('/dashboard')} title="Back to dashboard">
+        <button className="btn btn-icon" onClick={() => navigate('/dashboard')} title="Back to dashboard">
           <ChevronRight size={16} />
         </button>
       </div>
     </div>
   );
-}
-
-export default function RoomPage() {
-  return <AuthProvider><ChatRoom /></AuthProvider>;
 }

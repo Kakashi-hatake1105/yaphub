@@ -1,21 +1,24 @@
-'use client';
-
 import React, { useEffect } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { AuthProvider, useAuth } from '@/context/AuthContext';
-import styles from './page.module.css';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
+import styles from '../styles/LandingPage.module.css';
 import { MessageSquare, Zap, Users, Lock } from 'lucide-react';
 
-function LandingContent() {
+export default function LandingPage() {
   const { user, loading } = useAuth();
-  const router = useRouter();
+  const navigate = useNavigate();
 
   useEffect(() => {
-    if (!loading && user) router.replace('/dashboard');
-  }, [user, loading, router]);
+    if (!loading && user) navigate('/dashboard', { replace: true });
+  }, [user, loading, navigate]);
 
-  if (loading || user) return <div className={styles.loadingScreen}><div className="spinner" /></div>;
+  if (loading || user) {
+    return (
+      <div className={styles.loadingScreen}>
+        <div className="spinner" />
+      </div>
+    );
+  }
 
   return (
     <main className={styles.main}>
@@ -29,8 +32,8 @@ function LandingContent() {
           <span>YapHub</span>
         </div>
         <div className={styles.navLinks}>
-          <Link href="/auth/login" className="btn btn-ghost btn-sm">Sign In</Link>
-          <Link href="/auth/register" className="btn btn-primary btn-sm">Get Started</Link>
+          <Link to="/auth/login" className="btn btn-ghost btn-sm">Sign In</Link>
+          <Link to="/auth/register" className="btn btn-primary btn-sm">Get Started</Link>
         </div>
       </nav>
 
@@ -38,7 +41,7 @@ function LandingContent() {
       <section className={styles.hero}>
         <div className={styles.badge}>
           <span className={styles.badgeDot} />
-          Real-time messaging
+          Real-time messaging (ReactJS + ExpressJS + Socket.IO)
         </div>
         <h1 className={styles.heading}>
           Chat rooms that<br />
@@ -49,10 +52,10 @@ function LandingContent() {
           No fluff. No noise. Just chat.
         </p>
         <div className={styles.ctas}>
-          <Link href="/auth/register" className="btn btn-primary btn-lg">
+          <Link to="/auth/register" className="btn btn-primary btn-lg">
             Create a Room →
           </Link>
-          <Link href="/auth/login" className="btn btn-outline btn-lg">
+          <Link to="/auth/login" className="btn btn-outline btn-lg">
             Join a Room
           </Link>
         </div>
@@ -74,13 +77,5 @@ function LandingContent() {
         ))}
       </section>
     </main>
-  );
-}
-
-export default function Home() {
-  return (
-    <AuthProvider>
-      <LandingContent />
-    </AuthProvider>
   );
 }

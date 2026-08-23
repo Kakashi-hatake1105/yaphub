@@ -1,9 +1,7 @@
-'use client';
-
 import { useEffect, useRef, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const SOCKET_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 
 let socket: Socket | null = null;
 
@@ -69,3 +67,4 @@ export function useSocket(token: string | null) {
 
   return { joinRoom, leaveRoom, sendMessage, sendTyping, sendStopTyping, on, off, socket: socketRef };
 }
+
